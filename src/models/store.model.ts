@@ -21,7 +21,7 @@
  * service targets it — its payload type is already public via
  * `SearchData.featuredResultJson`.
  *
- * The remaining 25 slices are declared as opaque
+ * The remaining 26 slices are declared as opaque
  * `Record<string, unknown>` aliases. This keeps `AppState` complete (so
  * consumers who write their own selectors against an unused slice still
  * type-check at the slice-access level), without forcing this package to
@@ -39,7 +39,7 @@
  * mix of camelCase (`viewConfig`, `bulkActions`, `collectionDiscovery`,
  * `routerState`), PascalCase (`Search`, `Delivery`), kebab-case
  * (`authority-search`, `browse-search`, `citation-trails`, `database-search`,
- * `featured-results`, `full-display`, `journal-search`, `linked-data-entity`, `more-from-the-same`,
+ * `featured-results`, `full-display`, `home-page-showcase`, `journal-search`, `linked-data-entity`, `more-from-the-same`,
  * `natural-language-search`, `newspaper-search`, `ngrs-general`,
  * `ngrs-record-data`, `research-assistant`, `citation-trails`), and lowercase
  * (`account`, `atoz`, `categories`, `citations`, `favorites`, `filters`,
@@ -240,6 +240,11 @@ export type DeliveryState = Record<string, unknown>;
 export type FavoriteState = Record<string, unknown>;
 export type FrbrState = Record<string, unknown>;
 export type FullDisplayState = Record<string, unknown>;
+/**
+ * `home-page-showcase` (new in 2026.12.1) — home-page showcase records. Host shape:
+ * `{ showcaseItems: Doc[]; showcaseStatus: LoadingStatus }`. Opaque until a service targets it.
+ */
+export type HomePageShowcaseState = Record<string, unknown>;
 export type JournalSearchState = Record<string, unknown>;
 export type LanguageState = Record<string, unknown>;
 export type MoreFromTheSameState = Record<string, unknown>;
@@ -272,6 +277,7 @@ export interface AppState {
   filters: FilterState;
   frbr: FrbrState;
   'full-display': FullDisplayState;
+  'home-page-showcase': HomePageShowcaseState;
   'journal-search': JournalSearchState;
   language: LanguageState;
   'linked-data-entity': LinkedDataEntityState;

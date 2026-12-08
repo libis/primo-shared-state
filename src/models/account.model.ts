@@ -7,6 +7,11 @@
  * - RequestOptions — enables ILS mutation path (body/params for ILS calls)
  * - NestedRequestOptions — enables ILS mutation path (nested params)
  * - PersonalDetailsInfo — carries editable personal data (address, phone, email)
+ * - DepositFormField, DepositFormInfo, DepositProfileRaw (2026.12.1) — the deposit
+ *   submission form definition; enables the host's deposit create/edit mutation path
+ * - AmazonInfo (2026.12.1) — signed S3 upload credentials (policy, signature) for
+ *   deposit file uploads; never exposed to remotes
+ *   Accordingly, DepositsData omits the host's `depositprofiles` and `amazoninfo` fields.
  * These interfaces must remain host-only to prevent state corruption.
  */
 
@@ -361,6 +366,8 @@ export type PageType = 'loans' | 'requests' | 'fines' | 'searchHistory' | 'saved
 export interface DepositItem {
   depositid?: string;
   title?: string;
+  abstract?: string;
+  accessrightsid?: string;
   isdraft?: boolean;
   deliveryurl?: string;
   depositstatus?: string;
@@ -372,6 +379,10 @@ export interface DepositItem {
   file?: DepositFile[];
   notes?: {
     note?: DepositNote[];
+  };
+  /** Dublin Core field values captured by the deposit form (new in 2026.12.1). */
+  dcfields?: {
+    dcfield?: { key?: string; value?: string }[];
   };
 }
 
@@ -392,6 +403,8 @@ export interface DepositsData {
     deposit?: DepositItem[];
   };
   termsofuse?: string;
+  // Host-only fields deliberately omitted (2026.12.1): `depositprofiles`
+  // (deposit form definitions) and `amazoninfo` (signed S3 upload credentials).
 }
 
 export interface DepositsResponse {
@@ -401,7 +414,7 @@ export interface DepositsResponse {
 
 /**
  * Deposit item as mapped by the host for display in the account deposits list
- * (`AccountState.depositsList`). Display state only — `canDelete` reflects
+ * (`AccountState.depositsList`). Display state only — `canDelete` / `canEdit` reflect
  * what the host UI offers; deleting a deposit is a host-owned ILS call.
  */
 export interface MappedDepositItem {
@@ -409,12 +422,19 @@ export interface MappedDepositItem {
   depositId: string;
   title: string;
   firstLine: string;
+  /** Raw deposit status code, e.g. `DRAFT` / `RETURNED` / `SUBMITTED` (new in 2026.12.1). */
+  statusCode: string;
   statusLabel: string;
   statusColor: 'red' | 'green' | 'grey';
   submittedDate: string;
   updatedDate: string;
   repId: string;
   canDelete: boolean;
+  /**
+   * Whether the host UI offers to edit the deposit: a draft, or status `DRAFT` / `RETURNED`
+   * (new in 2026.12.1). Display state only; editing is a host-owned ILS call.
+   */
+  canEdit: boolean;
   fileName: string;
   returnReason: string;
 }

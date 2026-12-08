@@ -126,6 +126,26 @@
  * - reloadFullDisplayState / setFullDisplayLoadedLanguage — host-internal full-display
  *   reload orchestration
  *
+ * NEWLY NAMED EXCLUSIONS IN 2026.12.1 (all verified against the December extract):
+ * - saveMfaPreferenceAction ('[User-Settings] Save MFA preference') — effect
+ *   doneSaveMfaPreferenceAction$ persists the patron's MFA opt-in over HTTP. Unlike
+ *   the other user-settings toggles, it changes how the patron signs in: an
+ *   authentication setting the patron must choose in the host's own UI. Excluded
+ *   under the authentication-flow rule.
+ * - onEditClickSearchSummery — reducer-only, but it clears
+ *   searchResultsMetaData.nlsSearchObject, which is server-authoritative
+ *   natural-language-search metadata from the last search response
+ * - rapidoRefetchCancelledAction — host-internal: emitted by the full-display effect
+ *   when a rapido re-fetch is cancelled; releases a LOADING status the host set itself
+ * - fetchHomePageShowcaseAction — effect fetchHomePageShowcase$ fires HTTP
+ * - fetchHomePageShowcaseSuccessAction — server-authoritative Doc[] payload
+ * - fetchHomePageShowcaseFailedAction — terminal marker for a host-owned request
+ * - clearHomePageShowcaseAction — reducer-only, but blanks host-owned data that the
+ *   host re-fetches on its own (on login / guest JWT while on the home page)
+ *
+ * 2026.12.1: no actions added or removed — the exported set stays at 49. All 49 type
+ * strings and payloads were re-verified against the December extract.
+ *
  * 2026.11.1: one action added — toggleShowResearchAssistantSuggestionAction — and one
  * removed — loadUserSettingsSuccessAction — keeping the exported set at 49. The other
  * 48 type strings were re-verified byte-for-byte against the November extract.

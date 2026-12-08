@@ -116,6 +116,14 @@ export class UserStateService {
   }
 
   /**
+   * Status of the patron's last MFA-preference save (new in 2026.12.1). Mirrors the
+   * host's `selectMfaPreferenceSaveStatus`. Read only: the MFA toggle is host-owned.
+   */
+  selectMfaPreferenceSaveStatus$(): Observable<LoadingStatus> {
+    return this.helper.select$((state: AppState) => state.user?.mfaPreferenceSaveStatus || 'pending');
+  }
+
+  /**
    * Get JWT token once (snapshot)
    */
   async getJwt(): Promise<string | undefined> {
@@ -170,6 +178,10 @@ export class UserStateService {
 
   async getUserSettingsStatus(): Promise<LoadingStatus> {
     return this.helper.selectOnce((state: AppState) => state.user?.userSettingsStatus || 'pending');
+  }
+
+  async getMfaPreferenceSaveStatus(): Promise<LoadingStatus> {
+    return this.helper.selectOnce((state: AppState) => state.user?.mfaPreferenceSaveStatus || 'pending');
   }
 
   /**
@@ -228,6 +240,10 @@ export class UserStateService {
 
   userSettingsStatusSignal(): Signal<LoadingStatus> {
     return this.helper.selectSignal((state: AppState) => state.user?.userSettingsStatus || 'pending', 'pending' as LoadingStatus);
+  }
+
+  mfaPreferenceSaveStatusSignal(): Signal<LoadingStatus> {
+    return this.helper.selectSignal((state: AppState) => state.user?.mfaPreferenceSaveStatus || 'pending', 'pending' as LoadingStatus);
   }
 
   // ── Typed dispatch helpers ──────────────────────────────────────────────────

@@ -50,6 +50,11 @@ export interface SearchParams {
   originatingSystemId?: string,   // Used for Authority search
   /** Set by the host's search bar on a user-submitted query to request natural-language classification of the query. */
   classify?: boolean,
+  /**
+   * Lower bound on record date for saved-search alerts, format `yyyyMMddHHmmss`
+   * (new in 2026.12.1). Set by the host when it runs a saved-search alert query.
+   */
+  fromDate?: string,
 }
 
 export interface SearchParamsWithStrParams   extends Omit<SearchParams, 'qInclude' | 'qExclude' | 'multiFacets'> {
@@ -114,6 +119,12 @@ export interface Doc {
   thumbnailForCD?: ThumbnailForCD;
   delivery?: DocDelivery;
   expired?: boolean;
+  /**
+   * `true` once the host has re-fetched this record with `rapido=true` to pick up
+   * `pnx.control.rapidosourcerecordid` (new in 2026.12.1), even when the re-fetch
+   * found no source record id. Stops the host re-fetching it on every full-display open.
+   */
+  rapidoRefetched?: boolean;
   origRecordId?: string;
   registerUser?: string;          // indicator to show the register button
   otherInstDelivery?: DocDelivery; // deep-search: delivery data from another institution
@@ -223,6 +234,11 @@ export interface ElectronicService {
   publicAccessModel?: string
   representationViewerServiceCode?: string
   displayInEmbedViewer?: boolean;
+  /**
+   * The representation opens in an external viewer (new in 2026.12.1). The host then
+   * treats the service as non-CDL and never shows it in the embedded digital viewer.
+   */
+  displayExternalViewer?: boolean;
   fromNetwork?: boolean;
   filteredByAfGroups?: string;
   serviceNotAvailable?: string;

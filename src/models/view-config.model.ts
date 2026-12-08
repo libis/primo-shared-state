@@ -356,6 +356,13 @@ export interface Timeout {
   'guest-ui-timeout': string;
 }
 
+/**
+ * Primo multi-factor-authentication mode (new in 2026.12.1), derived by the host from
+ * `SystemConfiguration.mfa_primo`: `'suggest'` offers MFA after login, `'force'` requires
+ * it, anything else (including an absent key) is `'none'`.
+ */
+export type MfaPrimoMode = 'none' | 'suggest' | 'force';
+
 export interface SystemConfiguration {
   'Session Timeout': string;
   Auto_Complete_Server_URL: string;
@@ -472,6 +479,8 @@ export interface SystemConfiguration {
   enable_search_inside_journal: boolean;
   display_register_button_by_restricted_user_groups: boolean;
   primo_loan_list_sorting: string;
+  /** Raw MFA mode (new in 2026.12.1). Read it through `selectMfaPrimoMode$()`, which normalises it to {@link MfaPrimoMode}. */
+  mfa_primo?: string;
   open_locations_filterBy_by_default: boolean;
   expand_results_toggles_visible: boolean;
   export_all_for_user_email_only: boolean;

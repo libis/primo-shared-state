@@ -90,7 +90,7 @@ npm run build
 
 # 3. Create a distributable tarball
 npm pack
-# → libis-primo-shared-state-2026.11.2.tgz
+# → libis-primo-shared-state-2026.12.1.tgz
 ```
 
 ---
@@ -101,14 +101,14 @@ npm pack
 
 ```bash
 npm pack
-cp libis-primo-shared-state-2026.11.2.tgz path/to/NDE_customModule/nde/
+cp libis-primo-shared-state-2026.12.1.tgz path/to/NDE_customModule/nde/
 ```
 
 ### Step 2 — add the `file:` dependency to the remote's `package.json`
 
 ```json
 "dependencies": {
-  "@libis/primo-shared-state": "file:nde/libis-primo-shared-state-2026.11.2.tgz"
+  "@libis/primo-shared-state": "file:nde/libis-primo-shared-state-2026.12.1.tgz"
 }
 ```
 
@@ -216,7 +216,7 @@ import { Store } from '@ngrx/store';
 store.select((state: AppState) => state.Search.searchResultsMetaData?.info?.total);
 ```
 
-Seven slices are fully typed — the six the services read (`Search`, `user`, `filters`, `account`, `viewConfig`, `linked-data-entity`) plus `featured-results`, typed since 2026.8.1 because its payload is already public via `SearchData.featuredResultJson`. The other 25 are declared as opaque `Record<string, unknown>` — they type-check at the slice-access level but you'll need to narrow field reads yourself. Feature-key casing in `AppState` mirrors each reducer's `StoreModule.forFeature(...)` registration verbatim (mixed PascalCase `Search`, camelCase `viewConfig`, kebab-case `linked-data-entity`, lowercase `user`) — selectors must match the exact runtime key.
+Seven slices are fully typed — the six the services read (`Search`, `user`, `filters`, `account`, `viewConfig`, `linked-data-entity`) plus `featured-results`, typed since 2026.8.1 because its payload is already public via `SearchData.featuredResultJson`. The other 26 (including `home-page-showcase`, new in 2026.12.1) are declared as opaque `Record<string, unknown>` — they type-check at the slice-access level but you'll need to narrow field reads yourself. Feature-key casing in `AppState` mirrors each reducer's `StoreModule.forFeature(...)` registration verbatim (mixed PascalCase `Search`, camelCase `viewConfig`, kebab-case `linked-data-entity`, lowercase `user`) — selectors must match the exact runtime key.
 
 ### The facade: PrimoStateService
 
@@ -743,6 +743,8 @@ If a remote dispatched `deliverySuccessAction` with a fabricated or incomplete `
 
 Actions such as `[User] load jwt guest`, `[User] load logged user jwt`, and `[User] reset jwt` kick off OAuth/ILS authentication flows managed entirely by the host. A remote module has no business initiating or short-circuiting those flows.
 
+The same goes for the patron's multi-factor-authentication opt-in (`saveMfaPreferenceAction`, new in the December 2026 host): it changes how the patron signs in, so remotes can read it (`UserSettings.mfaEnabled`, `selectMfaPrimoMode$()`) but not write it.
+
 ### Decision table
 
 | Category | Exported | Reason |
@@ -819,6 +821,7 @@ instance, so the per-service references below apply verbatim:
 | `selectLoginFromState$()` *(new in 2026.8.1)* | `Observable<string \| undefined>` | Pre-login route — read counterpart to `setLoginFromState()` |
 | `selectStatus$()` *(new in 2026.8.1)* | `Observable<LoadingStatus>` | JWT resolution status |
 | `selectUserSettingsStatus$()` *(new in 2026.8.1)* | `Observable<LoadingStatus>` | User-settings fetch status |
+| `selectMfaPreferenceSaveStatus$()` *(new in 2026.12.1)* | `Observable<LoadingStatus>` | Status of the patron's last MFA-preference save (mirrors the host's `selectMfaPreferenceSaveStatus`) — read-only |
 
 #### Signals
 | Method | Returns | Initial value |
@@ -835,6 +838,7 @@ instance, so the per-service references below apply verbatim:
 | `loginFromStateSignal()` *(new in 2026.8.1)* | `Signal<string \| undefined>` | `undefined` |
 | `statusSignal()` *(new in 2026.8.1)* | `Signal<LoadingStatus>` | `'pending'` |
 | `userSettingsStatusSignal()` *(new in 2026.8.1)* | `Signal<LoadingStatus>` | `'pending'` |
+| `mfaPreferenceSaveStatusSignal()` *(new in 2026.12.1)* | `Signal<LoadingStatus>` | `'pending'` |
 
 #### Snapshots
 | Method | Returns |
@@ -851,11 +855,14 @@ instance, so the per-service references below apply verbatim:
 | `getLoginFromState()` *(new in 2026.8.1)* | `Promise<string \| undefined>` |
 | `getStatus()` *(new in 2026.8.1)* | `Promise<LoadingStatus>` |
 | `getUserSettingsStatus()` *(new in 2026.8.1)* | `Promise<LoadingStatus>` |
+| `getMfaPreferenceSaveStatus()` *(new in 2026.12.1)* | `Promise<LoadingStatus>` |
 
 #### Dispatch helpers
 `setDecodedJwt(jwt)` · `setLoginFromState(v)` · `resetLogoutReason()` · `setLanguage(v)` · `setSaveHistory(v)` · `setUseHistory(v)` · `setAutoExtendMySession(v)` · `setAllowSavingRaSearchHistory(v)` · `logout(reason, url?)` *(new in 2026.8.1)* · `dispatch(action)`
 
 > `logout(reason, url?)` wraps `resetJwtAction` — `reason` is `'user'` for a deliberate sign-out or `'timeout'` for a session expiry. Since 2026.11.1 (November host), passing `url` skips the host's post-logout user-settings reset and `/home` navigation, because the page is leaving for `url`.
+>
+> There is no dispatch helper for the MFA opt-in (`UserSettings.mfaEnabled`, new in 2026.12.1). The host's `saveMfaPreferenceAction` persists an authentication setting over HTTP, so it is not exported; the patron changes it in the host's personal-settings page or MFA prompt.
 
 ---
 
@@ -1048,6 +1055,7 @@ instance, so the per-service references below apply verbatim:
 | `selectInterfaceLanguage$()` | `Observable<string \| undefined>` | Interface language |
 | `selectEnableSingleLogout$()` *(new in 2026.11.1)* | `Observable<boolean \| undefined>` | Whether sign-out also signs the user out of the IdP (`ViewConfigData.enableSingleLogout`) |
 | `selectIsTagsMainMenuLinkEnabled$()` *(new in 2026.11.2)* | `Observable<boolean>` | Whether the current view's main menu has a "Tags" link (mirrors the host's `selectIsTagsMainMenuLinkEnabled`; the host gates full-display tags on it) |
+| `selectMfaPrimoMode$()` *(new in 2026.12.1)* | `Observable<MfaPrimoMode>` | The view's MFA mode — `'none'`, `'suggest'` or `'force'` (mirrors the host's `selectMfaPrimoMode`) |
 
 #### Signals
 | Method | Returns | Initial value |
@@ -1068,6 +1076,7 @@ instance, so the per-service references below apply verbatim:
 | `interfaceLanguageSignal()` | `Signal<string \| undefined>` | `undefined` |
 | `enableSingleLogoutSignal()` *(new in 2026.11.1)* | `Signal<boolean \| undefined>` | `undefined` |
 | `isTagsMainMenuLinkEnabledSignal()` *(new in 2026.11.2)* | `Signal<boolean>` | `false` |
+| `mfaPrimoModeSignal()` *(new in 2026.12.1)* | `Signal<MfaPrimoMode>` | `'none'` |
 
 #### Snapshots
 | Method | Returns |
@@ -1088,6 +1097,7 @@ instance, so the per-service references below apply verbatim:
 | `getInterfaceLanguage()` | `Promise<string \| undefined>` |
 | `isEnableSingleLogout()` *(new in 2026.11.1)* | `Promise<boolean \| undefined>` |
 | `isTagsMainMenuLinkEnabled()` *(new in 2026.11.2)* | `Promise<boolean>` |
+| `getMfaPrimoMode()` *(new in 2026.12.1)* | `Promise<MfaPrimoMode>` |
 
 ---
 
@@ -1271,6 +1281,7 @@ Top-level state slice for the authenticated user.
 | `loginFromState` | `string \| undefined` | URL the user was on before login redirect |
 | `userSettings` | `UserSettings \| undefined` | Persisted user preferences |
 | `userSettingsStatus` | `LoadingStatus` | Load status of `userSettings` |
+| `mfaPreferenceSaveStatus` | `LoadingStatus` | Status of the last MFA-preference save; reset to `pending` when user settings load or reset *(new in 2026.12.1)* |
 | `logoutReason` | `LogoutReason \| undefined` | Why the last logout happened |
 
 #### `DecodedJwt`
@@ -1312,6 +1323,7 @@ Key/value map of persisted user preferences. All fields are optional strings.
 | `pr_recentness` | `string?` | Personalised-ranking recency weight *(named in 2026.8.1)* |
 | `smsnumber` | `string?` | SMS notification number *(named in 2026.8.1)* |
 | `patronsDefaultSort` | `string?` | Saved default sort — read-only mirror, see note below *(named in 2026.8.1)* |
+| `mfaEnabled` | `string?` | `'true'`/`'false'` — patron opted in to multi-factor authentication; read-only *(new in 2026.12.1)* |
 | `[key: string]` | `string \| undefined` | Index signature for additional settings |
 
 > The seven fields marked *named in 2026.8.1* were always reachable through the
@@ -1377,6 +1389,7 @@ Parameters sent to the host search engine. `q` and `scope` are required; all oth
 | `originatingSystem` | `string?` | Originating system identifier *(new in 2026.4.1)* |
 | `originatingSystemId` | `string?` | Originating system record ID *(new in 2026.4.1)* |
 | `classify` | `boolean?` | Asks the backend to classify the query as natural language; set by the host search bar on user-submitted queries *(new in 2026.10.1)* |
+| `fromDate` | `string?` | Lower date bound for saved-search alerts, format `yyyyMMddHHmmss` *(new in 2026.12.1)* |
 
 > **Removed in 2026.8.1: `searchTerm?: string`.** This field was added package-side
 > in 2026.3.1 but has never existed on the host's `SearchParams` — the host ignored
@@ -1491,6 +1504,7 @@ A single search result entity. This is the main object you work with when readin
 | `thumbnailForCD` | `ThumbnailForCD?` | Combined digital thumbnail info |
 | `delivery` | `DocDelivery?` | Delivery/availability data |
 | `expired` | `boolean?` | Whether the record is expired |
+| `rapidoRefetched` | `boolean?` | The host already re-fetched this record with `rapido=true` (set even when no rapido source record id was found) *(new in 2026.12.1)* |
 | `origRecordId` | `string?` | Original record ID before de-duplication |
 | `registerUser` | `string?` | Register-user flag/identifier *(new in 2026.4.1)* |
 | `otherInstDelivery` | `DocDelivery?` | Delivery data held by another institution, populated on deep-search results *(new in 2026.9.1)* |
@@ -1736,6 +1750,7 @@ One electronic access option (full text, open access, etc.).
 | `publicAccessModel` | `string?` |
 | `representationViewerServiceCode` | `string?` |
 | `displayInEmbedViewer` | `boolean?` *(new in 2026.5.1)* |
+| `displayExternalViewer` | `boolean?` *(new in 2026.12.1)* — the representation opens in an external viewer; the host then treats it as non-CDL and keeps it out of the embedded viewer |
 | `fromNetwork` | `boolean?` |
 | `filteredByAfGroups` | `string?` |
 | `serviceNotAvailable` | `string?` *(new in 2026.4.1)* |
@@ -2371,6 +2386,16 @@ Field added in 2026.11.1:
 |---|---|---|
 | `rapido_offer_by_resource_type_enabled` | `boolean` | Enables Rapido offers scoped by the patron-selected resource type |
 
+Field added in 2026.12.1:
+
+| Field | Type | Notes |
+|---|---|---|
+| `mfa_primo` | `string?` | Raw multi-factor-authentication mode. Read it normalised with `selectMfaPrimoMode$()` |
+
+#### `MfaPrimoMode` *(new in 2026.12.1)*
+
+`'none' | 'suggest' | 'force'`. The host derives it from `SystemConfiguration.mfa_primo`: `'suggest'` offers MFA to the patron after login, `'force'` requires it, and any other or missing value is `'none'`.
+
 #### `MappingTables`
 
 ~50+ mapping tables used by the host for display transformations (resource types, icons, labels, etc.). Added in 2026.5.1: `'Resource Sharing Additional Information': MappingTable[]`. Added in 2026.6.1: `'Authority Search Operators': MappingTable[]`. Added in 2026.9.1: `'Resource Sharing Account Allowance to Purpose': MappingTable[]`.
@@ -2666,20 +2691,22 @@ A research deposit as the host maps it for the "My Deposits" account section (`A
 | `depositId` | `string` | Deposit ID |
 | `title` | `string` | Deposit title |
 | `firstLine` | `string` | First display line |
+| `statusCode` | `string` | Raw status code (`DRAFT`, `RETURNED`, `SUBMITTED`, …) *(new in 2026.12.1)* |
 | `statusLabel` | `string` | Translated status label |
 | `statusColor` | `'red' \| 'green' \| 'grey'` | Status chip colour |
 | `submittedDate` | `string` | Submission date |
 | `updatedDate` | `string` | Last update date |
 | `repId` | `string` | Representation ID |
 | `canDelete` | `boolean` | Whether the host UI offers delete (deleting is a host-owned ILS call) |
+| `canEdit` | `boolean` | Whether the host UI offers edit: a draft, or status `DRAFT` / `RETURNED` (editing is a host-owned ILS call) *(new in 2026.12.1)* |
 | `fileName` | `string` | First file name |
 | `returnReason` | `string` | Reason given when a deposit was returned |
 
 #### `DepositItem` / `DepositsResponse` *(new in 2026.11.1)*
 
-The raw ILS deposits response: `DepositsResponse { status?, data?: DepositsData }`, `DepositsData { deposits?: { deposit?: DepositItem[] }, termsofuse? }`. Each `DepositItem` carries `depositid`, `title`, `isdraft`, `deliveryurl`, `depositstatus`, `status`, `updatedate`, `submissiondate`, `depositprofileid`, `file?: DepositFile[]` (`fileid`, `filename`, `label`) and `notes?: { note?: DepositNote[] }` (`updatedby`, `content`, `date`). All fields are optional.
+The raw ILS deposits response: `DepositsResponse { status?, data?: DepositsData }`, `DepositsData { deposits?: { deposit?: DepositItem[] }, termsofuse? }`. Each `DepositItem` carries `depositid`, `title`, `abstract` and `accessrightsid` (both new in 2026.12.1), `isdraft`, `deliveryurl`, `depositstatus`, `status`, `updatedate`, `submissiondate`, `depositprofileid`, `file?: DepositFile[]` (`fileid`, `filename`, `label`) and `notes?: { note?: DepositNote[] }` (`updatedby`, `content`, `date`), and `dcfields?: { dcfield?: { key?, value? }[] }` (Dublin Core values from the deposit form, new in 2026.12.1). All fields are optional.
 
-> **Excluded from this package:** `RequestOptions`, `NestedRequestOptions` (enable ILS mutation path), `PersonalDetailsInfo` (carries editable personal data). These must remain host-only.
+> **Excluded from this package:** `RequestOptions`, `NestedRequestOptions` (enable ILS mutation path), `PersonalDetailsInfo` (carries editable personal data). Since 2026.12.1 also `DepositFormField`, `DepositFormInfo` and `DepositProfileRaw` (the deposit submission form, a mutation path) and `AmazonInfo` (signed S3 upload credentials); `DepositsData` therefore omits the host's `depositprofiles` and `amazoninfo` fields. These must remain host-only.
 
 ---
 
@@ -2826,7 +2853,7 @@ This package uses `YYYY.M.regenerateCount` versioning (e.g. `2026.4.1`):
 # After regenerating, build and pack:
 npm run build
 npm pack
-# → libis-primo-shared-state-2026.11.2.tgz
+# → libis-primo-shared-state-2026.12.1.tgz
 ```
 
 ### Cutting a release

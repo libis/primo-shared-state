@@ -1,5 +1,70 @@
 # Changelog
 
+## 2026.12.1 — 2026-12-08
+
+**December 2026 release**, regenerated from the December NDE extract (`main.2ae9c88ecdd2772d` / `src_bootstrap_ts.895b2235dd79f957`). It was indexed with `npm run index-state` (36 slices) and diffed file by file against the 2026.11.2 extract (`src_bootstrap_ts.26904088c4c344a3`).
+
+`StoreModule.forRoot` gains one feature reducer, `home-page-showcase`, so `AppState` grows from 32 to **33** keys. No slice was renamed or removed. All 49 exported type strings and their payloads still match the host byte-for-byte. No action was added or removed, so the exported set stays at **49**. Nothing was removed, so there are no breaking changes.
+
+### Added
+
+- **`store.model.ts`**:
+  - New opaque stub `HomePageShowcaseState` on `AppState['home-page-showcase']`. The host shape is `{ showcaseItems: Doc[]; showcaseStatus: LoadingStatus }`; no service targets it yet.
+  - `UserState.mfaPreferenceSaveStatus: LoadingStatus` (declared in `user.model.ts`).
+- **`user.model.ts`** — `UserSettings.mfaEnabled?: string` (`'true'` / `'false'`), the patron's multi-factor-authentication opt-in.
+- **`view-config.model.ts`** — new `MfaPrimoMode` type (`'none' | 'suggest' | 'force'`) and `SystemConfiguration.mfa_primo?: string`.
+- **`search.model.ts`**:
+  - `SearchParams.fromDate?: string`, the lower date bound for saved-search alerts (`yyyyMMddHHmmss`).
+  - `Doc.rapidoRefetched?: boolean`. The host sets it once it has re-fetched a record with `rapido=true`.
+  - `ElectronicService.displayExternalViewer?: boolean`. Such services are treated as non-CDL and kept out of the embedded viewer.
+- **`account.model.ts`**:
+  - `DepositItem` gained `abstract`, `accessrightsid` and `dcfields`.
+  - `MappedDepositItem` gained `statusCode: string` and `canEdit: boolean`.
+- **`UserStateService`** — `selectMfaPreferenceSaveStatus$()` / `mfaPreferenceSaveStatusSignal()` / `getMfaPreferenceSaveStatus()` (default `'pending'`). They mirror the host's new `selectMfaPreferenceSaveStatus`.
+- **`ViewConfigStateService`** — `selectMfaPrimoMode$()` / `mfaPrimoModeSignal()` / `getMfaPrimoMode()` (default `'none'`). They mirror the host's new `selectMfaPrimoMode`, which normalises `mfa_primo`. The facade picks up both groups automatically (`primo.user`, `primo.config`).
+
+### Changed
+
+- **Host-side changes with no package impact, recorded for reference:**
+  - Full display now re-fetches a PC/CDI record taken from the brief results with `rapido=true` when it lacks `rapidosourcerecordid`. The new `isRapidoRefetch` prop on `loadFullDisplaySuccessAction` and the new `rapidoRefetchCancelledAction` drive this. Neither is exported.
+  - Delivery: a PC-delivery that arrives before any delivery entity now upserts it (rapido customers only). Digital-service detection moved to a shared `isDigitalService()` helper, and the electronic-service de-duplication moved from the selector into the reducer.
+  - Full-display tags load only when `enable_nde_tags` is on. The tags list no longer reloads on every JWT load.
+  - The resource-type filter bar no longer sets `mode: 'resourceTypeFilterBar'` on the search params. After every search success, the host now always re-derives the resource-type filter from the `pfilter` URL parameter.
+  - The favourites list keeps the requested labels, search term and sort in the store as soon as they are requested. The "select all on page" count now ignores deleted records.
+  - `selectRapidoFormCustomizationVisibleByKey` now also requires `target === 'Yes'`. Blank-request service links carry `lang`.
+  - `ngrs.model.ts` added print-only global-index prefixes. That model is not part of this package.
+- **Not mirrored, deliberately:**
+  - The parameterised delivery selectors `selectServiceMode(recordId)` and `selectDigitalAuxiliaryMode(recordId)`. The `Delivery` slice is still an opaque stub. Both fields are already public on `DocDelivery`.
+  - The new `selectCollectionsTree` export, and the removal of `selectCurrentCollectionHierarchyTree`. The `collectionDiscovery` slice is an opaque stub.
+
+### Changed — safety gate
+
+- **New exclusions documented** in `shared-actions.ts` (each verified against the December extract):
+  - `saveMfaPreferenceAction`: its effect persists the patron's MFA opt-in over HTTP. It is an authentication setting, so it falls under the auth-flow rule.
+  - `onEditClickSearchSummery`: reducer-only, but it clears the server-authoritative `searchResultsMetaData.nlsSearchObject`.
+  - `rapidoRefetchCancelledAction`: host-internal full-display lifecycle marker.
+  - The `[Home Page Showcase]` group. `fetchHomePageShowcaseAction` fires HTTP. Its success action carries a server-authoritative `Doc[]`, and its failed action is a terminal marker. `clearHomePageShowcaseAction` blanks host-owned data that the host re-fetches itself.
+- **New model exclusions** in `account.model.ts`: `DepositFormField`, `DepositFormInfo` and `DepositProfileRaw` (the deposit submission form, a mutation path), and `AmazonInfo` (signed S3 upload credentials). `DepositsData` omits the host's matching `depositprofiles` and `amazoninfo` fields.
+
+### API symmetry
+
+- Audited the six selector services. All **101 selector groups** (99 existing plus 2 new) expose the full Observable / Signal / Promise triple. No gaps needed backfilling.
+
+### Store model
+
+- `AppState` now has 33 keys: seven fully typed slices and 26 opaque stubs (`home-page-showcase` added). `UserState` gained `mfaPreferenceSaveStatus`. No field was renamed or removed.
+
+### Documentation
+
+- **README.md**:
+  - Pack/install version strings bumped to `2026.12.1`, and the opaque-slice count updated to 26.
+  - Rows added for the new methods in the `UserStateService` and `ViewConfigStateService` tables, and for the new fields in `UserState`, `UserSettings`, `SearchParams`, `Doc`, `ElectronicService`, `SystemConfiguration` (with a new `MfaPrimoMode` subsection), `MappedDepositItem` and `DepositItem`.
+  - The account-types exclusion note now lists the deposit-form and S3 interfaces.
+  - The safety section's auth-flow paragraph and the `UserStateService` notes explain why the MFA opt-in has no dispatch helper.
+- **EXAMPLES.md**:
+  - New section *Multi-Factor Authentication State (new in 2026.12.1)*.
+  - The deposits example's `drafts()` now filters on `statusCode === 'DRAFT'` instead of guessing from `statusColor`.
+
 ## 2026.11.2 — 2026-11-18
 
 **November 2026 production release.** It promotes the 2026.11.1 prerelease after the production host upgrade. The package was re-checked against a fresh extract of the upgraded host (`main.d6d3c6a2caa4266a` / `src_bootstrap_ts.26904088c4c344a3`). It was re-indexed with `npm run index-state` (35 slices) and diffed file by file against the prerelease's source extract (`src_bootstrap_ts.4f4c6a07ec7dbda0`).

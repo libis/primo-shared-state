@@ -10,6 +10,7 @@ import {
   NdeAddonData,
   Tiles,
   PrimoView,
+  MfaPrimoMode,
 } from '../models/view-config.model';
 import { LoadingStatus } from '../models/state.const';
 import { AppState } from '../models/store.model';
@@ -25,6 +26,15 @@ const isTagsMainMenuLinkEnabled = (state: AppState): boolean => {
   const vid = config?.vid;
   const mainview = vid ? config?.tiles?.MainMenuTileInterface?.[vid + '.MainMenuTileInterface']?.mainview : undefined;
   return !!mainview?.some(menuItem => menuItem.label?.toLowerCase() === 'tags');
+};
+
+/**
+ * Mirrors the host's `selectMfaPrimoMode`: `SystemConfiguration.mfa_primo` normalised to
+ * `'suggest'` / `'force'`, and `'none'` for any other or missing value.
+ */
+const mfaPrimoMode = (state: AppState): MfaPrimoMode => {
+  const mode = state.viewConfig?.config?.['system-configuration']?.mfa_primo;
+  return mode === 'suggest' || mode === 'force' ? mode : 'none';
 };
 
 /**
@@ -119,6 +129,14 @@ export class ViewConfigStateService {
     return this.helper.select$(isTagsMainMenuLinkEnabled);
   }
 
+  /**
+   * The view's multi-factor-authentication mode (`'none'` / `'suggest'` / `'force'`),
+   * new in 2026.12.1. Mirrors the host's `selectMfaPrimoMode`.
+   */
+  selectMfaPrimoMode$(): Observable<MfaPrimoMode> {
+    return this.helper.select$(mfaPrimoMode);
+  }
+
   // ── Promise API (snapshots) ───────────────────────────────────────────────
 
   async getConfig(): Promise<ViewConfigData | undefined> {
@@ -185,6 +203,10 @@ export class ViewConfigStateService {
     return this.helper.selectOnce(isTagsMainMenuLinkEnabled);
   }
 
+  async getMfaPrimoMode(): Promise<MfaPrimoMode> {
+    return this.helper.selectOnce(mfaPrimoMode);
+  }
+
   // ── Signal API ────────────────────────────────────────────────────────────
 
   statusSignal(): Signal<LoadingStatus> {
@@ -249,5 +271,9 @@ export class ViewConfigStateService {
 
   isTagsMainMenuLinkEnabledSignal(): Signal<boolean> {
     return this.helper.selectSignal(isTagsMainMenuLinkEnabled, false);
+  }
+
+  mfaPrimoModeSignal(): Signal<MfaPrimoMode> {
+    return this.helper.selectSignal(mfaPrimoMode, 'none' as MfaPrimoMode);
   }
 }

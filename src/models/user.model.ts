@@ -47,6 +47,13 @@ export interface UserSettings {
    * `patronDefaultSortUpdateAction` exclusion note in `shared-actions.ts`.
    */
   patronsDefaultSort?: string;
+  /**
+   * Whether the patron opted in to multi-factor authentication (`'true'` / `'false'`),
+   * new in 2026.12.1. Only meaningful when the view's MFA mode is `'suggest'` or
+   * `'force'`. Read only: the host persists it server-side, and the action that writes it
+   * (`saveMfaPreferenceAction`) is not exported; see `shared-actions.ts`.
+   */
+  mfaEnabled?: string;
   [key: string]: string | undefined;
 }
 
@@ -58,5 +65,11 @@ export interface UserState {
   loginFromState: string | undefined,
   userSettings: UserSettings | undefined;
   userSettingsStatus: LoadingStatus,
+  /**
+   * Status of the patron's last MFA-preference save (new in 2026.12.1). The host sets it
+   * to `success` as soon as the toggle is written to the store, and back to `pending`
+   * when user settings are (re)loaded or reset.
+   */
+  mfaPreferenceSaveStatus: LoadingStatus,
   logoutReason: LogoutReason | undefined
 }

@@ -1391,7 +1391,52 @@ export class RaHintAndDepositsComponent {
 
   async drafts(): Promise<MappedDepositItem[]> {
     const all = await this.primo.account.getDepositsList();
-    return all.filter(d => d.statusColor === 'grey');
+    // statusCode is new in 2026.12.1; before that, drafts had to be guessed from statusColor.
+    return all.filter(d => d.statusCode.toUpperCase() === 'DRAFT');
+  }
+}
+```
+
+## Multi-Factor Authentication State (new in 2026.12.1)
+
+The December host adds optional multi-factor authentication. The view's mode
+comes from `SystemConfiguration.mfa_primo`. `mfaPrimoModeSignal()` normalises it
+the same way the host does: `'suggest'`, `'force'`, or `'none'` for anything
+else. The patron's own opt-in is `UserSettings.mfaEnabled` (`'true'` / `'false'`).
+
+All of this is read-only. The host's `saveMfaPreferenceAction` is not exported,
+because it changes how the patron signs in. A remote can show the state and
+send the patron to the host's personal-settings page to change it.
+
+```typescript
+import { Component, computed, inject } from '@angular/core';
+import { MfaPrimoMode, PrimoStateService } from '@libis/primo-shared-state';
+
+@Component({
+  selector: 'app-mfa-status',
+  template: `
+    @if (mfaOffered()) {
+      <p>
+        Two-step sign-in is {{ mfaOn() ? 'on' : 'off' }}
+        @if (mode() === 'force') { (required by your library) }
+      </p>
+    }
+  `,
+})
+export class MfaStatusComponent {
+  private primo = inject(PrimoStateService);
+
+  mode = this.primo.config.mfaPrimoModeSignal();
+  private settings = this.primo.user.userSettingsSignal();
+  private isLoggedIn = this.primo.user.isLoggedInSignal();
+
+  mfaOffered = computed(() => this.mode() !== 'none' && this.isLoggedIn());
+  mfaOn = computed(() => this.mode() === 'force' || this.settings()?.mfaEnabled === 'true');
+
+  async describe(): Promise<string> {
+    const mode: MfaPrimoMode = await this.primo.config.getMfaPrimoMode();
+    const saveStatus = await this.primo.user.getMfaPreferenceSaveStatus();
+    return `MFA mode ${mode}, last preference save: ${saveStatus}`;
   }
 }
 ```
